@@ -177,9 +177,24 @@ pub mod runtime;
 
 pub mod types;
 
+/// Error returned when a CUDA shared library cannot be dynamically loaded at runtime.
 #[cfg(feature = "dynamic-loading")]
-pub(crate) fn panic_no_lib_found<S: std::fmt::Debug>(lib_name: &str, choices: &[S]) -> ! {
-    panic!("Unable to dynamically load the \"{lib_name}\" shared library - searched for library names: {choices:?}. Ensure that `LD_LIBRARY_PATH` has the correct path to the installed library. If the shared library is present on the system under a different name than one of those listed above, please open a GitHub issue.");
+#[derive(Clone, Debug)]
+pub struct LibNotFound(pub std::string::String);
+
+#[cfg(all(feature = "dynamic-loading", feature = "std"))]
+impl std::fmt::Display for LibNotFound {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)
+    }
+}
+
+#[cfg(all(feature = "dynamic-loading", feature = "std"))]
+impl std::error::Error for LibNotFound {}
+
+#[cfg(feature = "dynamic-loading")]
+pub(crate) fn lib_not_found_error<S: std::fmt::Debug>(lib_name: &str, choices: &[S]) -> std::string::String {
+    std::format!("Unable to dynamically load the \"{lib_name}\" shared library - searched for library names: {choices:?}. Ensure that `LD_LIBRARY_PATH` has the correct path to the installed library. If the shared library is present on the system under a different name than one of those listed above, please open a GitHub issue.")
 }
 
 #[cfg(feature = "dynamic-loading")]

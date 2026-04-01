@@ -993,20 +993,10 @@ mod loaded {
         }
     }
     pub unsafe fn is_culib_present() -> bool {
-        let lib_names = ["nccl"];
-        let choices = lib_names
-            .iter()
-            .map(|l| crate::get_lib_name_candidates(l))
-            .flatten();
-        for choice in choices {
-            if Lib::new(choice).is_ok() {
-                return true;
-            }
-        }
-        false
+        try_culib().is_ok()
     }
-    pub unsafe fn culib() -> &'static Lib {
-        static LIB: std::sync::OnceLock<Lib> = std::sync::OnceLock::new();
+    pub unsafe fn try_culib() -> Result<&'static Lib, &'static crate::LibNotFound> {
+        static LIB: std::sync::OnceLock<Result<Lib, crate::LibNotFound>> = std::sync::OnceLock::new();
         LIB.get_or_init(|| {
             let lib_names = std::vec!["nccl"];
             let choices: std::vec::Vec<_> = lib_names
@@ -1016,11 +1006,14 @@ mod loaded {
                 .collect();
             for choice in choices.iter() {
                 if let Ok(lib) = Lib::new(choice) {
-                    return lib;
+                    return Ok(lib);
                 }
             }
-            crate::panic_no_lib_found(lib_names[0], &choices);
-        })
+            Err(crate::LibNotFound(crate::lib_not_found_error(lib_names[0], &choices)))
+        }).as_ref().map_err(|e| e)
+    }
+    pub unsafe fn culib() -> &'static Lib {
+        try_culib().expect("CUDA library not loaded - use try_culib() to handle gracefully")
     }
 }
 #[cfg(feature = "dynamic-loading")]

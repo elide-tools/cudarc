@@ -28,6 +28,12 @@ impl std::error::Error for CublasError {}
 /// Creates a handle to the cuBLASLT library. See
 /// [nvidia docs](https://docs.nvidia.com/cuda/cublas/index.html#cublasltcreate)
 pub fn create_handle() -> Result<sys::cublasLtHandle_t, CublasError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            CublasError(sys::cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED)
+        })?;
+    }
     let mut handle = MaybeUninit::uninit();
     unsafe {
         sys::cublasLtCreate(handle.as_mut_ptr()).result()?;

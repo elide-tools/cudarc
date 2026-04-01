@@ -68,6 +68,12 @@ pub unsafe fn comm_abort(comm: sys::ncclComm_t) -> Result<NcclStatus, NcclError>
 
 /// See [cuda docs](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/api/comms.html?ncclcommcount)
 pub fn get_nccl_version() -> Result<::core::ffi::c_int, NcclError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            NcclError(sys::ncclResult_t::ncclInternalError)
+        })?;
+    }
     let mut version: ::core::ffi::c_int = 0;
     unsafe {
         sys::ncclGetVersion(&mut version).result()?;

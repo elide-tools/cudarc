@@ -39,6 +39,12 @@ impl std::error::Error for CufileError {}
 
 /// See [cuda docs](https://docs.nvidia.com/gpudirect-storage/api-reference-guide/index.html#cufiledriveropen)
 pub fn driver_open() -> Result<(), CufileError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            CufileError::Cufile(sys::CUfileOpError::CU_FILE_DRIVER_NOT_INITIALIZED)
+        })?;
+    }
     unsafe { sys::cuFileDriverOpen() }.result()
 }
 

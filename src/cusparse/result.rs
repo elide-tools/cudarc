@@ -19,6 +19,12 @@ impl sys::cusparseStatus_t {
 
 /// See [cuda docs](https://docs.nvidia.com/cuda/cusparse/#cusparsecreate)
 pub fn create() -> Result<sys::cusparseHandle_t, CusparseError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            CusparseError(sys::cusparseStatus_t::CUSPARSE_STATUS_NOT_INITIALIZED)
+        })?;
+    }
     let mut handle = MaybeUninit::uninit();
     unsafe {
         sys::cusparseCreate(handle.as_mut_ptr()).result()?;

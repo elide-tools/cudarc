@@ -121,6 +121,12 @@ pub mod version {
     ///
     /// See [cudaRuntimeGetVersion() docs](https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART____VERSION.html#group__CUDART____VERSION_1g0e3952c7802fd730432180f1f4a6cdc6)
     pub fn get() -> Result<i32, RuntimeError> {
+        #[cfg(feature = "dynamic-loading")]
+        unsafe {
+            sys::try_culib().map_err(|_| {
+                RuntimeError(sys::cudaError_t::cudaErrorInitializationError)
+            })?;
+        }
         let mut version = 0;
         unsafe {
             sys::cudaRuntimeGetVersion(&mut version).result()?;

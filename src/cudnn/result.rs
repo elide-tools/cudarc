@@ -83,6 +83,12 @@ pub fn version_check() -> Result<(), CudnnError> {
 /// Creates a handle to the cuDNN library. See
 /// [nvidia docs](https://docs.nvidia.com/deeplearning/cudnn/api/index.html#cudnnCreate)
 pub fn create_handle() -> Result<sys::cudnnHandle_t, CudnnError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            CudnnError(sys::cudnnStatus_t::CUDNN_STATUS_NOT_INITIALIZED)
+        })?;
+    }
     let mut handle = MaybeUninit::uninit();
     unsafe {
         sys::cudnnCreate(handle.as_mut_ptr()).result()?;

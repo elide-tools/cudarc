@@ -27,6 +27,12 @@ impl std::error::Error for CusolverMgError {}
 
 /// See [cuda docs](https://docs.nvidia.com/cuda/cusolver/index.html#cusolvermgcreate)
 pub fn mg_create() -> Result<sys::cusolverMgHandle_t, CusolverMgError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            CusolverMgError(sys::cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED)
+        })?;
+    }
     let mut handle = MaybeUninit::uninit();
     unsafe { sys::cusolverMgCreate(handle.as_mut_ptr()) }.result()?;
     Ok(unsafe { handle.assume_init() })

@@ -26,7 +26,17 @@ impl std::error::Error for CublasError {}
 
 /// Creates a handle to the cuBLAS library. See
 /// [nvidia docs](https://docs.nvidia.com/cuda/cublas/index.html#cublascreate)
+///
+/// When using the `dynamic-loading` feature, returns [`CublasError`] with
+/// [`sys::cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED`] if the cuBLAS shared
+/// library cannot be found at runtime.
 pub fn create_handle() -> Result<sys::cublasHandle_t, CublasError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            CublasError(sys::cublasStatus_t::CUBLAS_STATUS_NOT_INITIALIZED)
+        })?;
+    }
     let mut handle = MaybeUninit::uninit();
     unsafe {
         sys::cublasCreate_v2(handle.as_mut_ptr()).result()?;

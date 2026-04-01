@@ -26,6 +26,12 @@ impl std::error::Error for CutensorError {}
 /// Creates a cuTENSOR handle. See
 /// [nvidia docs](https://docs.nvidia.com/cuda/cutensor/latest/index.html)
 pub fn create_handle() -> Result<sys::cutensorHandle_t, CutensorError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            CutensorError(sys::cutensorStatus_t::CUTENSOR_STATUS_NOT_INITIALIZED)
+        })?;
+    }
     let mut handle = MaybeUninit::uninit();
     unsafe {
         sys::cutensorCreate(handle.as_mut_ptr()).result()?;

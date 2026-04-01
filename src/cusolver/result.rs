@@ -27,6 +27,12 @@ impl std::error::Error for CusolverError {}
 
 /// See [cuda docs](https://docs.nvidia.com/cuda/cusolver/index.html#cusolverdncreate)
 pub fn dn_create() -> Result<sys::cusolverDnHandle_t, CusolverError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            CusolverError(sys::cusolverStatus_t::CUSOLVER_STATUS_NOT_INITIALIZED)
+        })?;
+    }
     let mut handle = MaybeUninit::uninit();
     unsafe { sys::cusolverDnCreate(handle.as_mut_ptr()) }.result()?;
     Ok(unsafe { handle.assume_init() })

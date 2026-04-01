@@ -46,6 +46,12 @@ impl std::error::Error for NvrtcError {}
 /// references to `src` and `name`. The memory containing the compiled
 /// code and name must not be dropped until the `nvrtcProgram` is destroyed.
 pub fn create_program(src: &CStr, name: Option<&CStr>) -> Result<sys::nvrtcProgram, NvrtcError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            NvrtcError(sys::nvrtcResult::NVRTC_ERROR_INTERNAL_ERROR)
+        })?;
+    }
     let mut prog = MaybeUninit::uninit();
     unsafe {
         sys::nvrtcCreateProgram(

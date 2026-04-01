@@ -28,6 +28,12 @@ impl std::error::Error for CufftError {}
 
 /// See [cuda docs](https://docs.nvidia.com/cuda/cufft/#cufftcreate)
 pub fn create() -> Result<sys::cufftHandle, CufftError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            CufftError(sys::cufftResult::CUFFT_SETUP_FAILED)
+        })?;
+    }
     let mut handle = MaybeUninit::uninit();
     unsafe {
         sys::cufftCreate(handle.as_mut_ptr()).result()?;

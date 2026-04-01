@@ -84,8 +84,18 @@ impl std::error::Error for DriverError {}
 /// Initializes the CUDA driver API.
 /// **MUST BE CALLED BEFORE ANYTHING ELSE**
 ///
+/// When using the `dynamic-loading` feature, this will return
+/// [`DriverError`] with [`sys::CUresult::CUDA_ERROR_SHARED_OBJECT_INIT_FAILED`]
+/// if the CUDA driver shared library cannot be found at runtime, instead of panicking.
+///
 /// See [cuInit() docs](https://docs.nvidia.com/cuda/cuda-driver-api/group__CUDA__INITIALIZE.html#group__CUDA__INITIALIZE_1g0a2f1517e1bd8502c7194c3a8c134bc3)
 pub fn init() -> Result<(), DriverError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            DriverError(sys::CUresult::CUDA_ERROR_SHARED_OBJECT_INIT_FAILED)
+        })?;
+    }
     unsafe { sys::cuInit(0).result() }
 }
 

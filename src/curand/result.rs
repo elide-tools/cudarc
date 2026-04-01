@@ -45,6 +45,12 @@ pub fn create_generator() -> Result<sys::curandGenerator_t, CurandError> {
 pub fn create_generator_kind(
     kind: sys::curandRngType_t,
 ) -> Result<sys::curandGenerator_t, CurandError> {
+    #[cfg(feature = "dynamic-loading")]
+    unsafe {
+        sys::try_culib().map_err(|_| {
+            CurandError(sys::curandStatus_t::CURAND_STATUS_NOT_INITIALIZED)
+        })?;
+    }
     let mut generator = MaybeUninit::uninit();
     unsafe {
         sys::curandCreateGenerator(generator.as_mut_ptr(), kind).result()?;
